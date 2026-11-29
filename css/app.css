@@ -170,7 +170,8 @@ dialog label { display: block; margin: 12px 0 6px; }
   overflow: hidden;
   min-height: 44px;
 }
-.game-tile img { height: 88px; width: 100%; object-fit: cover; }
+.game-tile img, .game-tile .tile-cover { height: 88px; width: 100%; }
+.game-tile .tile-cover { display: grid; place-items: center; font-size: 2rem; color: var(--accent); background: #101820; }
 .game-tile span { padding: 0 8px 8px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .card { background: #101820; border-radius: 12px; padding: 12px; }

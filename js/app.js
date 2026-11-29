@@ -1,5 +1,5 @@
 import { askGuide, CHAT_MODELS, clearHistory, clearKey, loadHistory, loadSettings, mapGenieHostOk, probeServer, saveHistory, saveSettings } from './chat.js';
-import { newCustomId, prepareCatalog, profileFromCatalog, profileFromCustom, rankGames, shouldAutoPick } from './resolve.js';
+import { isMapGenieGame, newCustomId, prepareCatalog, profileFromCatalog, profileFromCustom, rankGames, shouldAutoPick } from './resolve.js';
 import { esc, normalize, renderMarkdown, safeUrl } from './util.js';
 
 const VIEWS = [
@@ -83,7 +83,8 @@ function resolveRoute(kind, id) {
 
 function openCatalog(game, view) {
   const profile = profileFromCatalog(game, loadOverrides()[game.slug]);
-  const next = view || (state.view === 'home' || state.view === 'chat' ? 'map' : state.view);
+  const hasMap = Boolean(game.maps?.length || game.mapgenie);
+  const next = view || (state.view === 'home' || state.view === 'chat' ? (hasMap ? 'map' : 'guides') : state.view);
   location.hash = gameHref(next === 'home' ? 'map' : next, profile);
   closeSuggest();
   const input = document.getElementById('gameSearch');
@@ -138,15 +139,9 @@ function renderSuggest() {
 }
 
 function safeImage(url) {
-  const safe = safeUrl(url);
-  if (!safe) return '';
-  try {
-    const host = new URL(safe).hostname;
-    if (host === 'mapgenie.io' || host.endsWith('.mapgenie.io')) return safe;
-  } catch {
-    return '';
-  }
-  return '';
+  // Covers may come from Map Genie or other trusted hosts (e.g. Steam).
+  // safeUrl already blocks non-http(s) schemes, so any https image is acceptable.
+  return safeUrl(url);
 }
 
 function navHtml() {
@@ -172,8 +167,9 @@ function contextHtml() {
   const image = safeImage(state.game.image);
   const maps = state.game.maps.length;
   const guides = state.game.mapGuides.length;
+  const initial = esc((state.game.name || '?').trim().charAt(0).toUpperCase() || '▶');
   return `<div class="context">
-    ${image ? `<img src="${image}" alt="">` : '<div class="context-mark" aria-hidden="true">▶</div>'}
+    ${image ? `<img src="${esc(image)}" alt="">` : `<div class="context-mark" aria-hidden="true">${initial}</div>`}
     <div class="context-copy">
       <strong>${esc(state.game.name)}</strong>
       <span>${maps ? `${maps} Map Genie map${maps === 1 ? '' : 's'}` : 'No Map Genie map yet'} · ${guides} in-app guide${guides === 1 ? '' : 's'}</span>
@@ -219,19 +215,25 @@ function stageHtml(url, title) {
   </div>`;
 }
 
+function coverTile(game, href) {
+  const image = safeImage(game.image);
+  const initial = esc(String(game.name || '?').trim().charAt(0).toUpperCase() || '?');
+  return `<a class="game-tile" href="${href}">
+    ${image ? `<img src="${esc(image)}" alt="">` : `<div class="tile-cover" aria-hidden="true">${initial}</div>`}
+    <span>${esc(game.name)}</span>
+  </a>`;
+}
+
 function renderHome() {
   const recent = loadRecent();
-  const featured = state.catalog.filter((game) => game.maps?.length).slice(0, 12);
+  const mapGenieGames = state.catalog.filter((game) => isMapGenieGame(game));
+  const generalGames = state.catalog.filter((game) => !isMapGenieGame(game));
+  const featured = mapGenieGames.filter((game) => game.maps?.length).slice(0, 12);
   const recentHtml = recent.length
-    ? `<div class="chip-row">${recent.map((item) => `<a class="chip" href="#/${item.kind}/${encodeURIComponent(item.id)}/map">${esc(item.name)}</a>`).join('')}</div>`
+    ? `<div class="chip-row">${recent.map((item) => `<a class="chip" href="#/${item.kind}/${encodeURIComponent(item.id)}">${esc(item.name)}</a>`).join('')}</div>`
     : '<p class="fine">Games you open will show up here.</p>';
-  const featuredHtml = featured.map((game) => {
-    const image = safeImage(game.image);
-    return `<a class="game-tile" href="#/g/${encodeURIComponent(game.slug)}/map">
-      ${image ? `<img src="${image}" alt="">` : ''}
-      <span>${esc(game.name)}</span>
-    </a>`;
-  }).join('');
+  const featuredHtml = featured.map((game) => coverTile(game, `#/g/${encodeURIComponent(game.slug)}/map`)).join('');
+  const generalHtml = generalGames.map((game) => coverTile(game, `#/g/${encodeURIComponent(game.slug)}/guides`)).join('');
   return `<section class="hero">
       <h1>Pick a game and stay in one place.</h1>
       <p>Search any title. Map Genie maps and guides open in the app. Chat uses your Groq key and the pages loaded for that game.</p>
@@ -241,23 +243,28 @@ function renderHome() {
       ${recentHtml}
     </section>
     <section class="panel">
-      <h2>Map Genie picks</h2>
-      <div class="game-grid">${featuredHtml}</div>
+      <h2>Map Genie games</h2>
+      <p class="fine">Titles with interactive Map Genie maps and checklists.</p>
+      <div class="game-grid">${featuredHtml || '<p class="fine">No Map Genie maps loaded yet.</p>'}</div>
       <details class="all-games">
-        <summary>All ${state.catalog.length} Map Genie games</summary>
+        <summary>All ${mapGenieGames.length} Map Genie games</summary>
         <input id="browseFilter" type="search" placeholder="Filter the list" aria-label="Filter all games">
         <div id="browseList" class="browse-list"></div>
       </details>
     </section>
     <section class="panel">
-      <h2>Add any game</h2>
-      <p class="fine">Use this when the search does not know the game, or when you already have its Map Genie page.</p>
-      <form id="addGame" class="stack-form">
-        <input name="name" required placeholder="Game name" aria-label="Game name">
-        <input name="url" placeholder="https://mapgenie.io/…" aria-label="Map Genie URL">
-        <button class="btn" type="submit">Add game</button>
-        <p id="addGameError" class="error" hidden></p>
-      </form>
+      <h2>Game guides and chat</h2>
+      <p class="fine">Guides, tips, deals, and chat for games without a Map Genie map. Remnant 2 and Painkiller live here.</p>
+      <div class="game-grid">${generalHtml || '<p class="fine">No guide-only games listed yet.</p>'}</div>
+      <details class="all-games">
+        <summary>Add your own game</summary>
+        <form id="addGame" class="stack-form">
+          <input name="name" required placeholder="Game name" aria-label="Game name">
+          <input name="url" placeholder="https://mapgenie.io/…" aria-label="Map Genie URL">
+          <button class="btn" type="submit">Add game</button>
+          <p id="addGameError" class="error" hidden></p>
+        </form>
+      </details>
     </section>`;
 }
 
@@ -381,7 +388,7 @@ function fillBrowse() {
   const filter = document.getElementById('browseFilter');
   if (!list) return;
   const q = normalize(filter?.value || '');
-  const games = state.catalog.filter((game) => !q || normalize(game.name).includes(q) || game.slug.includes(q.replace(/ /g, '-')) || (game.aliases || []).some((alias) => normalize(alias).includes(q)));
+  const games = state.catalog.filter((game) => isMapGenieGame(game) && (!q || normalize(game.name).includes(q) || game.slug.includes(q.replace(/ /g, '-')) || (game.aliases || []).some((alias) => normalize(alias).includes(q))));
   list.innerHTML = games.map((game) => `<a href="#/g/${encodeURIComponent(game.slug)}/map">${esc(game.name)}</a>`).join('') || '<p class="fine">No games match.</p>';
 }
 
@@ -457,8 +464,11 @@ function route() {
   if (parts[0] === 'g' || parts[0] === 'c') {
     let id = parts[1] || '';
     try { id = decodeURIComponent(id); } catch { /* keep the raw segment */ }
-    const view = VIEWS.some((item) => item.id === parts[2]) ? parts[2] : 'map';
-    state.game = resolveRoute(parts[0], id);
+    const profile = resolveRoute(parts[0], id);
+    state.game = profile;
+    const view = VIEWS.some((item) => item.id === parts[2])
+      ? parts[2]
+      : (profile?.maps?.length || profile?.mapgenie ? 'map' : 'guides');
     state.view = view;
     state.missing = !state.game;
     if (state.game) remember(state.game);

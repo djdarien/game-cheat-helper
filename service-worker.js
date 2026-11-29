@@ -1,4 +1,4 @@
-const CACHE_NAME = 'game-cheat-v4';
+const CACHE_NAME = 'game-cheat-v5';
 const PRECACHE = [
   '/',
   '/index.html',

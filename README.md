@@ -6,7 +6,7 @@ A game companion for maps, guides, tips, deals, and chat. It works for any title
 
 ## What you can do
 
-- Search any game. The list follows Map Genie’s maps and guide pages.
+- Search any game. Map Genie titles live in their own area; other games use guides, tips, deals, and chat.
 - Switch sections from the side on a computer, or the bottom bar on a phone: Map, Guides, Tips, Deals, Chat.
 - Read a Map Genie map or guide in the page, or open it in a new tab.
 - Chat with Groq about the game you loaded. Live guide lookup can search the web. A screenshot uses Groq’s vision model.

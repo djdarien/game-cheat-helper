@@ -111,6 +111,10 @@ export function withLinks(profile) {
   };
 }
 
+export function isMapGenieGame(game) {
+  return Boolean(game && (game.mapgenie || (Array.isArray(game.maps) && game.maps.length) || (Array.isArray(game.guides) && game.guides.length)));
+}
+
 export function profileFromCatalog(game, override) {
   const maps = override?.maps?.length ? override.maps : (game.maps || []);
   const mapGuides = override?.mapGuides?.length ? override.mapGuides : (game.guides || []);
