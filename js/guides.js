@@ -34,11 +34,18 @@ const WIKI_HINTS = [
   ]},
   { test: /zelda|tears of the kingdom|breath of the wild/, guides: [
     { name: 'Zelda Wiki', url: 'https://zelda.fandom.com/wiki/Main_Page', note: 'Shrines, quests, and items' }
+  ]},
+  { test: /remnant 2|remnant ii/, guides: [
+    { name: 'Remnant 2 Wiki', url: 'https://remnant2.wiki.gg/', note: 'Archetypes, weapons, and secrets' },
+    { name: 'Fextralife Remnant 2 Wiki', url: 'https://remnant2.wiki.fextralife.com/Remnant+2+Wiki', note: 'Bosses, builds, and locations' }
+  ]},
+  { test: /painkiller/, guides: [
+    { name: 'Painkiller Wiki', url: 'https://painkiller.fandom.com/wiki/Painkiller_Wiki', note: 'Weapons, tarot cards, and levels' }
   ]}
 ];
 
 export function wikiHints(gameName) {
-  const name = String(gameName || '');
+  const name = String(gameName || '').toLowerCase();
   const found = [];
   for (const hint of WIKI_HINTS) {
     if (hint.test.test(name)) found.push(...hint.guides);

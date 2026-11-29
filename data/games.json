@@ -8039,6 +8039,28 @@
         }
       ],
       "guides": []
+    },
+    {
+      "name": "Remnant 2",
+      "slug": "remnant-2",
+      "aliases": [
+        "remnant ii"
+      ],
+      "image": "",
+      "mapgenie": "",
+      "maps": [],
+      "guides": []
+    },
+    {
+      "name": "Painkiller",
+      "slug": "painkiller",
+      "aliases": [
+        "painkiller 2025"
+      ],
+      "image": "",
+      "mapgenie": "",
+      "maps": [],
+      "guides": []
     }
   ]
 }
